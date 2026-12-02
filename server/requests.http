@@ -53,3 +53,25 @@ Content-Type: application/json
 
 ### Get saved completions (expect 200)
 GET http://localhost:3000/api/completions
+
+### Login student1 (expect 200 and accessToken)
+POST http://localhost:3001/login
+Content-Type: application/json
+
+{
+  "userName": "student1",
+  "password": "password123"
+}
+
+### Get completions without token (expect 401)
+GET http://localhost:3002/api/completions
+
+### Get completions with token (expect 200)
+GET http://localhost:3002/api/completions
+Authorization: Bearer token
+
+### Save completions with token (expect 200)
+PUT http://localhost:3002/api/completions
+Content-Type: application/json
+Authorization: Bearer token
+[1, 3]

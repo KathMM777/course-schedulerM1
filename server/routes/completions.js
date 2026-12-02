@@ -1,9 +1,9 @@
 const express = require('express')
 const pool = require('../util/database')
 const { getCoursesWithPrereqs, replaceCompletions } = require('../util/courseData')
+const authenticateToken = require('../util/authenticateToken')
 
 const router = express.Router()
-const USER_ID = 1 // M3: replaced by the logged-in user's id
 
 // Check that every completed course exists and that all its prerequisites are included.
 const isValidCompletionSet = (courses, completed) => {
@@ -13,12 +13,14 @@ const isValidCompletionSet = (courses, completed) => {
     })
 }
 
-// GET /api/completions: return the saved course IDs for this user.
-router.get('/', async (req, res) => {
+// GET /api/completions: return the saved course IDs for the logged-in user.
+router.get('/', authenticateToken, async (req, res) => {
+    const userId = req.user.id
+
     try {
         const [rows] = await pool.query(
             'SELECT course_id FROM completions WHERE user_id = ? ORDER BY course_id',
-            [USER_ID]
+            [userId]
         )
 
         res.json(rows.map(row => row.course_id))
@@ -28,7 +30,8 @@ router.get('/', async (req, res) => {
 })
 
 // PUT /api/completions: replace the saved list after checking prerequisites.
-router.put('/', async (req, res) => {
+router.put('/', authenticateToken, async (req, res) => {
+    const userId = req.user.id
     const completed = req.body
 
     // The request body must be an array of unique integer course IDs.
@@ -52,9 +55,9 @@ router.put('/', async (req, res) => {
             })
         }
 
-        // Save the validated list using the helper provided for M2.
+        // Save the validated list for the logged-in user.
         const sortedIds = [...completed].sort((a, b) => a - b)
-        await replaceCompletions(pool, USER_ID, sortedIds)
+        await replaceCompletions(pool, userId, sortedIds)
 
         res.json(sortedIds)
     } catch (err) {
