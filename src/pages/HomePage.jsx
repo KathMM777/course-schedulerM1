@@ -2,10 +2,13 @@ import useFetch from '../hooks/useFetch'
 import CourseList from '../components/CourseList'
 import ProgressSummary from '../components/ProgressSummary'
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { authHeaders, clearToken } from '../utils/auth'
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL
 
 function HomePage() {
+    const navigate = useNavigate()
     const { data: courses, isPending, error } =
         useFetch(`${BASE_URL}/api/courses`)
 
@@ -37,9 +40,15 @@ function HomePage() {
             // The API expects numeric course IDs in a plain array.
             const response = await fetch(`${BASE_URL}/api/completions`, {
                 method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
+                headers: authHeaders(),
                 body: JSON.stringify(completed.map(Number))
             })
+
+            if (response.status === 401 || response.status === 403) {
+                clearToken()
+                navigate('/login')
+                return
+            }
 
             const result = await response.json()
 

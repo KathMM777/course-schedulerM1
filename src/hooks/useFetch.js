@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { authHeaders, clearToken } from '../utils/auth';
 
 function useFetch(url) {
     const [data, setData] = useState(null);
@@ -14,8 +15,15 @@ function useFetch(url) {
 
             try {
                 const response = await fetch(url, {
-                    signal: controller.signal
+                    signal: controller.signal,
+                    headers: authHeaders()
                 });
+
+                if (response.status === 401 || response.status === 403) {
+                    clearToken();
+                    window.location.href = '/login';
+                    return;
+                }
 
                 if (!response.ok) {
                     throw new Error('Could not fetch the data');
