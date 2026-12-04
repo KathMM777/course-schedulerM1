@@ -1,77 +1,209 @@
-### Get all courses (expect 200)
-GET http://localhost:3000/api/courses
+@apiUrl = http://localhost:3002
+@authUrl = http://localhost:3001
+@token = PASTE_TOKEN_HERE
+@testCourseId = PASTE_CREATED_COURSE_ID_HERE
 
-### Get one course (expect 200)
-GET http://localhost:3000/api/courses/7
+### Get all courses (expect 200)
+GET {{apiUrl}}/api/courses
+
+### Get one course (expect 200 if course 7 exists)
+GET {{apiUrl}}/api/courses/7
 
 ### Get a course that doesn't exist (expect 404)
-GET http://localhost:3000/api/courses/999
+GET {{apiUrl}}/api/courses/999999
 
-### Create a course (expect 201)
-POST http://localhost:3000/api/courses
+### Register a test user (expect 201; 409 if already registered)
+POST {{authUrl}}/register
 Content-Type: application/json
 
-{ "number": "CSC4600", "title": "Cloud Computing", "credits": 3,
-  "description": "Test course", "prerequisites": [5, 9] }
+{
+  "userName": "m3test1",
+  "password": "password123"
+}
 
-### Create with missing fields (expect 400)
-POST http://localhost:3000/api/courses
+### Register without password (expect 400)
+POST {{authUrl}}/register
 Content-Type: application/json
 
-{ "title": "No number or credits" }
+{
+  "userName": "m3test1"
+}
 
-### Delete the test course (expect 200; change 11 to the new course's real id)
-DELETE http://localhost:3000/api/courses/11
-
-### Delete a course that doesn't exist (expect 404)
-DELETE http://localhost:3000/api/courses/999
-
-### Update a course that doesn't exist (expect 404)
-PUT http://localhost:3000/api/courses/999
+### Login test user (expect 200 and accessToken)
+POST {{authUrl}}/login
 Content-Type: application/json
 
-{ "number": "CSC9999", "title": "Nope", "credits": 3, "description": "x", "prerequisites": [] }
+{
+  "userName": "m3test1",
+  "password": "password123"
+}
 
-### Update CSC3700 with its original data (expect 200, prerequisites [3])
-PUT http://localhost:3000/api/courses/7
+### Login with incorrect password (expect 401)
+POST {{authUrl}}/login
 Content-Type: application/json
 
-{ "number": "CSC3700", "title": "Advanced Web Application Development", "credits": 3,
-  "description": "React, Node/Express, MySQL, JWT authentication. Full-stack web development.", "prerequisites": [3] }
+{
+  "userName": "m3test1",
+  "password": "wrong-password"
+}
 
-### Reject a completion list that is missing a prerequisite
-PUT http://localhost:3000/api/completions
+### Login without password (expect 400)
+POST {{authUrl}}/login
+Content-Type: application/json
+
+{
+  "userName": "m3test1"
+}
+
+### Get completions without token (expect 401)
+GET {{apiUrl}}/api/completions
+
+### Get completions with invalid token (expect 403)
+GET {{apiUrl}}/api/completions
+Authorization: Bearer invalid-token
+
+### Save completions without token (expect 401)
+PUT {{apiUrl}}/api/completions
+Content-Type: application/json
+
+[]
+
+### Save completions with invalid token (expect 403)
+PUT {{apiUrl}}/api/completions
+Authorization: Bearer invalid-token
+Content-Type: application/json
+
+[]
+
+### Get completions with valid token (expect 200)
+GET {{apiUrl}}/api/completions
+Authorization: Bearer {{token}}
+
+### Reject a completion list missing prerequisites
+### Expect 400 if course 3 requires a course not included here
+PUT {{apiUrl}}/api/completions
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 [3]
 
-### Save a valid completion list (expect 200)
-PUT http://localhost:3000/api/completions
+### Reject duplicate completion IDs (expect 400)
+PUT {{apiUrl}}/api/completions
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
-[1, 3]
+[1, 1]
 
-### Get saved completions (expect 200)
-GET http://localhost:3000/api/completions
-
-### Login student1 (expect 200 and accessToken)
-POST http://localhost:3001/login
+### Reject a body that is not an array (expect 400)
+PUT {{apiUrl}}/api/completions
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "userName": "student1",
-  "password": "password123"
+  "completed": [1, 3]
 }
 
-### Get completions without token (expect 401)
-GET http://localhost:3002/api/completions
-
-### Get completions with token (expect 200)
-GET http://localhost:3002/api/completions
-Authorization: Bearer token
-
-### Save completions with token (expect 200)
-PUT http://localhost:3002/api/completions
+### Save valid completions
+### Expect 200 if courses 1 and 3 exist and all prerequisites are included
+PUT {{apiUrl}}/api/completions
+Authorization: Bearer {{token}}
 Content-Type: application/json
-Authorization: Bearer token
+
 [1, 3]
+
+### Get saved completions (expect 200; compare with saved list)
+GET {{apiUrl}}/api/completions
+Authorization: Bearer {{token}}
+
+### Create course without token (expect 401)
+POST {{apiUrl}}/api/courses
+Content-Type: application/json
+
+{}
+
+### Create course with invalid token (expect 403)
+POST {{apiUrl}}/api/courses
+Authorization: Bearer invalid-token
+Content-Type: application/json
+
+{}
+
+### Update course without token (expect 401)
+PUT {{apiUrl}}/api/courses/1
+Content-Type: application/json
+
+{}
+
+### Update course with invalid token (expect 403)
+PUT {{apiUrl}}/api/courses/1
+Authorization: Bearer invalid-token
+Content-Type: application/json
+
+{}
+
+### Delete course without token (expect 401)
+DELETE {{apiUrl}}/api/courses/1
+
+### Delete course with invalid token (expect 403)
+DELETE {{apiUrl}}/api/courses/1
+Authorization: Bearer invalid-token
+
+### Create with missing fields and valid token (expect 400)
+POST {{apiUrl}}/api/courses
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "No number or credits"
+}
+
+### Update a course that doesn't exist (expect 404)
+PUT {{apiUrl}}/api/courses/999999
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "number": "CSC9999",
+  "title": "Nonexistent Course",
+  "credits": 3,
+  "description": "Test for a nonexistent course.",
+  "prerequisites": []
+}
+
+### Delete a course that doesn't exist (expect 404)
+DELETE {{apiUrl}}/api/courses/999999
+Authorization: Bearer {{token}}
+
+### Create a test course (expect 201)
+### Copy the returned id into @testCourseId before the next tests
+POST {{apiUrl}}/api/courses
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "number": "CSC4600",
+  "title": "Cloud Computing",
+  "credits": 3,
+  "description": "Temporary M3 test course.",
+  "prerequisites": []
+}
+
+### Update only the test course (expect 200)
+PUT {{apiUrl}}/api/courses/{{testCourseId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "number": "CSC4600",
+  "title": "Cloud Computing Updated",
+  "credits": 3,
+  "description": "Updated temporary M3 test course.",
+  "prerequisites": []
+}
+
+### Delete only the test course (expect 200)
+DELETE {{apiUrl}}/api/courses/{{testCourseId}}
+Authorization: Bearer {{token}}
+
+### Confirm the test course was deleted (expect 404)
+GET {{apiUrl}}/api/courses/{{testCourseId}}

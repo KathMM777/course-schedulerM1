@@ -1,11 +1,18 @@
-require('dotenv').config()             // loads server/.env into process.env
-const mysql = require('mysql2/promise') // the promise version, so we can use async/await
+const path = require('path')
+const mysql = require('mysql2/promise')
 
-const pool = mysql.createPool({        // one shared pool of connections for the whole app
-    host: process.env.DB_HOST,           // credentials come from .env, never hardcoded
+require('dotenv').config({
+    path: path.join(__dirname, '..', '.env')
+})
+
+const pool = mysql.createPool({
+    host: process.env.DB_HOST,
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
+    ssl: {
+        rejectUnauthorized: true
+    }
 })
 
-module.exports = pool                  // routes import this instead of making their own connections
+module.exports = pool
