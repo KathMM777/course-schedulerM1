@@ -1,15 +1,22 @@
 @apiUrl = http://localhost:3002
 @authUrl = http://localhost:3001
 @token = PASTE_ACCESS_TOKEN_HERE
-@testCourseId = 11
+@testCourseId = PASTE_CREATED_COURSE_ID_HERE
+@testUser = m3test2_kat
 
-### Get all courses (expect 200)
+# Run requests individually.
+# For a new registration returning 201, choose an unused @testUser.
+# Copy accessToken from login into @token.
+# Copy the created course id into @testCourseId.
+# Saving completions replaces the logged-in user's completion list.
+
+### Get all courses without token (expect 200)
 GET {{apiUrl}}/api/courses
 
-### Get one course (expect 200 if course 7 exists)
+### Get one course without token (expect 200)
 GET {{apiUrl}}/api/courses/7
 
-### Get a course that doesn't exist (expect 404)
+### Get a nonexistent course (expect 404)
 GET {{apiUrl}}/api/courses/999999
 
 ### Register a test user (expect 201; 409 if already registered)
@@ -17,7 +24,7 @@ POST {{authUrl}}/register
 Content-Type: application/json
 
 {
-  "userName": "m3test2_kat",
+  "userName": "{{testUser}}",
   "password": "password123"
 }
 
@@ -26,10 +33,10 @@ POST {{authUrl}}/register
 Content-Type: application/json
 
 {
-  "userName": "m3test1"
+  "userName": "{{testUser}}"
 }
 
-### Login test user (expect 200 and accessToken)
+### Login as student3 (expect 200 and accessToken)
 POST {{authUrl}}/login
 Content-Type: application/json
 
@@ -43,7 +50,7 @@ POST {{authUrl}}/login
 Content-Type: application/json
 
 {
-  "userName": "m3test1",
+  "userName": "student3",
   "password": "wrong-password"
 }
 
@@ -52,7 +59,7 @@ POST {{authUrl}}/login
 Content-Type: application/json
 
 {
-  "userName": "m3test1"
+  "userName": "student3"
 }
 
 ### Get completions without token (expect 401)
@@ -79,8 +86,7 @@ Content-Type: application/json
 GET {{apiUrl}}/api/completions
 Authorization: Bearer {{token}}
 
-### Reject a completion list missing prerequisites
-### Expect 400 if course 3 requires a course not included here
+### Reject missing prerequisites (expect 400; course 3 requires course 1)
 PUT {{apiUrl}}/api/completions
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -103,15 +109,14 @@ Content-Type: application/json
   "completed": [1, 3]
 }
 
-### Save valid completions
-### Expect 200 if courses 1 and 3 exist and all prerequisites are included
+### Save valid completions (expect 200; course 1 has no prerequisites)
 PUT {{apiUrl}}/api/completions
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 [1]
 
-### Get saved completions (expect 200; compare with saved list)
+### Get saved completions (expect 200 and [1])
 GET {{apiUrl}}/api/completions
 Authorization: Bearer {{token}}
 
@@ -129,23 +134,23 @@ Content-Type: application/json
 {}
 
 ### Update course without token (expect 401)
-PUT {{apiUrl}}/api/courses/1
+PUT {{apiUrl}}/api/courses/999999
 Content-Type: application/json
 
 {}
 
 ### Update course with invalid token (expect 403)
-PUT {{apiUrl}}/api/courses/1
+PUT {{apiUrl}}/api/courses/999999
 Authorization: Bearer invalid-token
 Content-Type: application/json
 
 {}
 
 ### Delete course without token (expect 401)
-DELETE {{apiUrl}}/api/courses/1
+DELETE {{apiUrl}}/api/courses/999999
 
 ### Delete course with invalid token (expect 403)
-DELETE {{apiUrl}}/api/courses/1
+DELETE {{apiUrl}}/api/courses/999999
 Authorization: Bearer invalid-token
 
 ### Create with missing fields and valid token (expect 400)
@@ -157,7 +162,7 @@ Content-Type: application/json
   "title": "No number or credits"
 }
 
-### Update a course that doesn't exist (expect 404)
+### Update a nonexistent course with valid token (expect 404)
 PUT {{apiUrl}}/api/courses/999999
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -170,12 +175,12 @@ Content-Type: application/json
   "prerequisites": []
 }
 
-### Delete a course that doesn't exist (expect 404)
+### Delete a nonexistent course with valid token (expect 404)
 DELETE {{apiUrl}}/api/courses/999999
 Authorization: Bearer {{token}}
 
-### Create a test course (expect 201)
-### Copy the returned id into @testCourseId before the next tests
+### Create a test course with valid token (expect 201)
+# Copy the returned id into @testCourseId before continuing.
 POST {{apiUrl}}/api/courses
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -201,7 +206,7 @@ Content-Type: application/json
   "prerequisites": []
 }
 
-### Delete only the test course (expect 200)
+### Delete only the test course with valid token (expect 200)
 DELETE {{apiUrl}}/api/courses/{{testCourseId}}
 Authorization: Bearer {{token}}
 
