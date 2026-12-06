@@ -13,6 +13,49 @@ app.use(express.json())                              // lets req.body work for J
 app.use('/api/courses', require('./routes/courses')) // sends /api/courses/... requests to routes/courses.js
 app.use('/api/completions', completionsRouter)
 
+
+
+const http = require('node:http')
+const os = require('node:os')
+
+app.post(['/auth/login', '/auth/register'], (req, res) => {
+    const body = JSON.stringify(req.body)
+
+    const upstream = http.request({
+        socketPath: `${os.homedir()}/course-scheduler-auth.sock`,
+        path: req.path.replace('/auth', ''),
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Content-Length': Buffer.byteLength(body)
+        }
+    }, response => {
+        res.status(response.statusCode)
+        res.setHeader('Content-Type', 'application/json')
+        response.on('error', () => res.destroy())
+        response.pipe(res)
+    })
+
+    upstream.setTimeout(10000, () => upstream.destroy())
+
+    upstream.on('error', () => {
+        if (!res.headersSent) {
+            res.status(502).json({
+                error: 'Authentication service unavailable'
+            })
+        } else {
+            res.destroy()
+        }
+    })
+
+    upstream.end(body)
+})
+
+
+
+
+
+
 app.listen(process.env.PORT, () => {                 // starts the server; this keeps the program running
     console.log(`Server running on http://localhost:${process.env.PORT}`)
 })

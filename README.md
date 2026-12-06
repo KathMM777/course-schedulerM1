@@ -218,3 +218,48 @@ npm run build
 ```
 
 The production frontend build is generated in `dist`.
+## Deployment
+
+Live application: http://146.190.214.111:4109
+
+The application runs as three PM2 processes:
+
+- `team09-react`: serves the React production build on port 4109.
+- `team09-api`: runs the Express API on port 4009.
+- `team09-auth`: runs authentication through `/home/team09/course-scheduler-auth.sock`.
+
+The API forwards POST requests from `/auth/login` and `/auth/register` to the authentication service.
+
+The root `.env` uses:
+
+```env
+VITE_API_BASE_URL=http://146.190.214.111:4009
+VITE_AUTH_URL=http://146.190.214.111:4009/auth
+```
+
+Both backend `.env` files use `CLIENT_ORIGIN=http://146.190.214.111:4109`
+and the same database configuration and JWT secret.
+The API uses `PORT=4009`; authentication uses
+`PORT=/home/team09/course-scheduler-auth.sock`.
+
+Environment files containing credentials are excluded from Git.
+
+### Update the frontend
+
+After updating the source code or frontend environment variables:
+
+```bash
+cd ~/course-schedulerM1
+npm run build
+pm2 restart team09-react
+```
+
+### Check running services
+
+```bash
+pm2 status
+pm2 save
+```
+
+`pm2 save` saves the process list. Automatic recovery after a server
+reboot also requires a configured PM2 startup service.
