@@ -1,7 +1,7 @@
 @apiUrl = http://localhost:3002
 @authUrl = http://localhost:3001
-@token = PASTE_TOKEN_HERE
-@testCourseId = PASTE_CREATED_COURSE_ID_HERE
+@token = PASTE_ACCESS_TOKEN_HERE
+@testCourseId = 11
 
 ### Get all courses (expect 200)
 GET {{apiUrl}}/api/courses
@@ -17,7 +17,7 @@ POST {{authUrl}}/register
 Content-Type: application/json
 
 {
-  "userName": "m3test1",
+  "userName": "m3test2_kat",
   "password": "password123"
 }
 
@@ -34,7 +34,7 @@ POST {{authUrl}}/login
 Content-Type: application/json
 
 {
-  "userName": "m3test1",
+  "userName": "student3",
   "password": "password123"
 }
 
@@ -109,7 +109,7 @@ PUT {{apiUrl}}/api/completions
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
-[1, 3]
+[1]
 
 ### Get saved completions (expect 200; compare with saved list)
 GET {{apiUrl}}/api/completions

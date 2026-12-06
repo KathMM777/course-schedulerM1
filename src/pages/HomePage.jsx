@@ -1,7 +1,7 @@
 import useFetch from '../hooks/useFetch'
 import CourseList from '../components/CourseList'
 import ProgressSummary from '../components/ProgressSummary'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { authHeaders, clearToken } from '../utils/auth'
 
@@ -18,18 +18,19 @@ function HomePage() {
         error: completionsError
     } = useFetch(`${BASE_URL}/api/completions`)
 
-    const [completed, setCompleted] = useState(null)
+    const [editedCompleted, setCompleted] = useState(null)
+
+    const completed = editedCompleted ?? (
+        Array.isArray(savedCompletions)
+            ? savedCompletions.map(String)
+            : null
+    )
     const [filter, setFilter] = useState('all')
     const [saved, setSaved] = useState(false)
     const [saveError, setSaveError] = useState('')
     const [isSaving, setIsSaving] = useState(false)
 
-    // Copy saved IDs into editable state, using strings for the existing comparisons.
-    useEffect(() => {
-        if (Array.isArray(savedCompletions)) {
-            setCompleted(savedCompletions.map(String))
-        }
-    }, [savedCompletions])
+
 
     async function saveProgress() {
         setSaved(false)
@@ -72,7 +73,7 @@ function HomePage() {
         const id = String(courseId)
 
         setCompleted(previous => {
-            const current = previous.map(String)
+            const current = (previous ?? completed).map(String)
             const course = courses.find(c => String(c.id) === id)
 
             if (!course) return previous

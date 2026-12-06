@@ -16,14 +16,22 @@ async function seed() {
             await pool.query(
                 `INSERT INTO users (username, password_hash)
                  SELECT ?, ?
-                 WHERE NOT EXISTS (
-                     SELECT 1 FROM users WHERE username = ?
-                 )`,
+                     WHERE NOT EXISTS (
+             SELECT 1 FROM users WHERE username = ?
+         )`,
                 [username, hash, username]
+            )
+
+            await pool.query(
+                `UPDATE users
+         SET password_hash = ?
+         WHERE username = ?
+           AND (password_hash IS NULL OR password_hash = '')`,
+                [hash, username]
             )
         }
 
-        console.log('Seed complete. Existing users were preserved.')
+        console.log('Seed complete. Missing users and empty password hashes were initialized.')
     } catch (err) {
         console.error('Seed failed:', err.message)
         process.exitCode = 1
